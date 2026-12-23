@@ -1,0 +1,33 @@
+# Demo configuration. Real CVE facts as of 22 Dec 2026; the hosts and example-portal are fictional.
+opencti:
+  url: https://opencti.example.internal
+  watch_label: "ssvc-dr:watch"
+watch:
+  poll_minutes: 15
+  patch_recheck_hours: 6
+  zero_day_recheck_hours: 1
+sources: {kev: true, osv: true, msrc: true, nvd: true}
+defaults: {exposure: controlled, human_impact: medium}
+assets:
+  - name: ".NET Framework"
+    host: web01
+    platform: "Windows Server 2025"
+    msrc_products: [".NET Framework", "Windows Server 2025"]
+    post_deploy:
+      - "Rotate ASP.NET machine keys if the server was reachable before it was patched."
+  - name: "Windows Server 2025"
+    host: web01
+    platform: "Windows Server 2025"
+    msrc_products: ["Windows Server 2025"]
+  - name: php8.3
+    host: web02
+    platform: "Ubuntu:24.04:LTS"
+    package: php8.3
+  - name: brotli
+    host: web02
+    platform: "Ubuntu:24.04:LTS"
+    package: brotli
+    kind: library
+  - name: example-portal
+    host: app01
+    platform: generic
