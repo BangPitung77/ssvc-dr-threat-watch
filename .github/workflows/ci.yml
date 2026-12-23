@@ -11,7 +11,14 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # This repository uses SHA-256 object IDs. A plain git clone detects that by itself,
+      # while actions/checkout@v4 initialises a SHA-1 repository and cannot fetch the commit.
+      - name: Check out
+        run: |
+          git clone --quiet "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git" .
+          git fetch --quiet origin "${GITHUB_REF}"
+          git checkout --quiet --detach "${GITHUB_SHA}"
+          git log -1 --format='%H %s'
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
