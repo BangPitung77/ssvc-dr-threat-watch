@@ -1,0 +1,44 @@
+# Threat-watch settings for the Docker stack (deploy/compose.yml).
+# init-env.sh copies this file to deploy/watch.yaml; edit that copy, not this one.
+# The token comes from TW_OPENCTI_TOKEN in deploy/.env, never from this file.
+
+opencti:
+  url: http://opencti:8080          # the OpenCTI container, on the stack's own network
+  token_env: OPENCTI_TOKEN
+  verify_tls: true
+  watch_label: "ssvc-dr:watch"
+
+watch:
+  poll_minutes: 15
+  patch_recheck_hours: 6
+  zero_day_recheck_hours: 1
+  zero_day_labels: [zero-day, 0day, exploited-in-the-wild]
+  poc_labels: [exploit-public, poc-public]
+
+sources:
+  kev: true
+  osv: true
+  msrc: true
+  nvd: true
+
+defaults:
+  exposure: controlled
+  human_impact: medium
+
+# Your applications. tools/seed_assets.py creates them in OpenCTI from this list.
+# The entries below are examples: replace them with your own systems.
+assets:
+  - name: php8.3
+    vendor: PHP Group
+    version: "8.3.6-0ubuntu0.24.04.9"
+    host: web02
+    platform: "Ubuntu:24.04:LTS"
+    package: php8.3
+    exposure: open
+    human_impact: high
+    cves: [CVE-2026-17543]
+
+output:
+  feed_path: /feed/threat-watch.json
+  db_path: /data/state.sqlite
+  webhook_url_env: TW_WEBHOOK_URL

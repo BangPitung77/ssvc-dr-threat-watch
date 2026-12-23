@@ -1,0 +1,151 @@
+{
+ "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json": {
+  "vulnerabilities": [
+   {
+    "cveID": "CVE-2026-142748",
+    "dateAdded": "2026-12-09",
+    "dueDate": "2026-12-12",
+    "knownRansomwareCampaignUse": "Unknown"
+   },
+   {
+    "cveID": "CVE-2026-111497",
+    "dateAdded": "2026-10-27",
+    "dueDate": "2026-11-10"
+   }
+  ]
+ },
+ "https://api.msrc.microsoft.com/cvrf/v3.0/updates('CVE-2026-142748')": {
+  "value": [
+   {
+    "ID": "2026-Dec",
+    "CvrfUrl": "https://api.msrc.microsoft.com/cvrf/v3.0/cvrf/2026-Dec",
+    "InitialReleaseDate": "2026-12-08T00:00:00Z"
+   }
+  ]
+ },
+ "https://api.msrc.microsoft.com/cvrf/v3.0/cvrf/2026-Dec": {
+  "ProductTree": {
+   "FullProductName": [
+    {
+     "ProductID": "12345",
+     "Value": "Microsoft .NET Framework 3.5 and 4.8.1 on Windows Server 2025"
+    }
+   ]
+  },
+  "Vulnerability": [
+   {
+    "CVE": "CVE-2026-142748",
+    "Remediations": [
+     {
+      "Type": 2,
+      "Description": {
+       "Value": "5137282"
+      },
+      "URL": "https://catalog.update.microsoft.com/v7/site/Search.aspx?q=KB5137282",
+      "ProductID": [
+       "12345"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "https://api.msrc.microsoft.com/cvrf/v3.0/updates('CVE-2026-47291')": {
+  "value": [
+   {
+    "ID": "2026-Jun",
+    "CvrfUrl": "https://api.msrc.microsoft.com/cvrf/v3.0/cvrf/2026-Jun",
+    "InitialReleaseDate": "2026-06-09T00:00:00Z"
+   }
+  ]
+ },
+ "https://api.msrc.microsoft.com/cvrf/v3.0/cvrf/2026-Jun": {
+  "ProductTree": {
+   "FullProductName": [
+    {
+     "ProductID": "12001",
+     "Value": "Windows Server 2025"
+    }
+   ]
+  },
+  "Vulnerability": [
+   {
+    "CVE": "CVE-2026-47291",
+    "Remediations": [
+     {
+      "Type": 2,
+      "Description": {
+       "Value": "5094125"
+      },
+      "URL": "https://support.microsoft.com/help/5094125",
+      "ProductID": [
+       "12001"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "https://api.osv.dev/v1/vulns/UBUNTU-CVE-2026-17543": {
+  "id": "UBUNTU-CVE-2026-17543",
+  "modified": "2026-09-10T00:00:00Z",
+  "affected": [
+   {
+    "package": {
+     "ecosystem": "Ubuntu:24.04:LTS",
+     "name": "php8.3"
+    },
+    "ranges": [
+     {
+      "type": "ECOSYSTEM",
+      "events": [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "8.3.6-0ubuntu0.24.04.11"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "references": [
+   {
+    "type": "ADVISORY",
+    "url": "https://ubuntu.com/security/notices/USN-8743-1"
+   }
+  ]
+ },
+ "https://api.osv.dev/v1/vulns/UBUNTU-CVE-2026-111497": {
+  "id": "UBUNTU-CVE-2026-111497",
+  "modified": "2026-10-26T00:00:00Z",
+  "affected": [
+   {
+    "package": {
+     "ecosystem": "Ubuntu:24.04:LTS",
+     "name": "brotli"
+    },
+    "ranges": [
+     {
+      "type": "ECOSYSTEM",
+      "events": [
+       {
+        "introduced": "0"
+       },
+       {
+        "fixed": "1.1.0-2ubuntu0.1"
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "references": [
+   {
+    "type": "ADVISORY",
+    "url": "https://ubuntu.com/security/notices/USN-8956-1"
+   }
+  ]
+ }
+}

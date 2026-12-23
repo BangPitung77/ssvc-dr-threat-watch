@@ -1,0 +1,260 @@
+# OpenCTI for the SSVC-DR threat watch: a single-host stack for a lab or a thesis testbed.
+#
+# Written for this project from the configuration keys that Filigran documents, with the same
+# images and versions as Filigran's official stack (https://github.com/FiligranHQ/xtm-docker,
+# OpenCTI 7.261215.0). That stack runs the whole XTM suite and needs 32 GB of RAM; this one runs
+# OpenCTI alone, with the vulnerability connectors the threat watch uses.
+#
+# Not a production setup: no TLS, no backups, no high availability. Ports are bound to
+# 127.0.0.1 unless you change OPENCTI_BIND and LAB_BIND in .env.
+#
+#   ./init-env.sh                          # once: creates .env with random secrets
+#   docker compose up -d                   # OpenCTI + CISA KEV + FIRST EPSS
+#   COMPOSE_PROFILES=nvd docker compose up -d     # adds the NVD CVE connector (needs NVD_API_KEY)
+#   COMPOSE_PROFILES=watch docker compose up -d   # adds the threat-watch worker and the lab page
+#
+# Profiles can be combined (COMPOSE_PROFILES=nvd,watch) or set once in .env.
+
+name: ssvc-dr-opencti
+
+x-connector: &connector
+  restart: always
+  depends_on:
+    opencti:
+      condition: service_healthy
+
+services:
+
+  # ---------- dependencies ----------
+
+  redis:
+    image: docker.io/library/redis:8.12.2
+    restart: always
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  elasticsearch:
+    image: docker.io/library/elasticsearch:9.5.7
+    restart: always
+    environment:
+      - discovery.type=single-node
+      - xpack.ml.enabled=false
+      - xpack.security.enabled=false
+      - thread_pool.search.queue_size=5000
+      - "ES_JAVA_OPTS=-Xms${ELASTIC_MEMORY_SIZE:-2G} -Xmx${ELASTIC_MEMORY_SIZE:-2G}"
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - esdata:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs 'http://localhost:9200/_cluster/health?wait_for_status=yellow' >/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+
+  # S3-compatible file storage (RustFS, Apache-2.0), as in Filigran's current stack.
+  rustfs:
+    image: docker.io/rustfs/rustfs:1.0.7
+    restart: always
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY}
+      RUSTFS_OBS_LOG_DIRECTORY: ""
+      RUSTFS_CHECK_UPDATE: "false"
+    volumes:
+      - s3data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  rabbitmq:
+    image: docker.io/library/rabbitmq:4.4.2-management
+    restart: always
+    environment:
+      - RABBITMQ_DEFAULT_USER=${RABBITMQ_DEFAULT_USER}
+      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_DEFAULT_PASS}
+      - RABBITMQ_NODENAME=rabbit01@localhost
+    volumes:
+      - ./rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro,z
+      - amqpdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /var/lib/rabbitmq/.erlang.cookie && rabbitmq-diagnostics -q ping"]
+      interval: 30s
+      timeout: 30s
+      retries: 3
+
+  # ---------- OpenCTI ----------
+
+  opencti:
+    image: docker.io/opencti/platform:${OPENCTI_VERSION:-7.261215.0}
+    restart: always
+    environment:
+      - NODE_OPTIONS=--max-old-space-size=8096
+      - APP__PORT=8080
+      - APP__BASE_URL=${OPENCTI_BASE_URL}
+      - APP__ADMIN__EMAIL=${OPENCTI_ADMIN_EMAIL}
+      - APP__ADMIN__PASSWORD=${OPENCTI_ADMIN_PASSWORD}
+      - APP__ADMIN__TOKEN=${OPENCTI_ADMIN_TOKEN}
+      - APP__ENCRYPTION_KEY=${OPENCTI_ENCRYPTION_KEY}
+      - APP__HEALTH_ACCESS_KEY=${OPENCTI_HEALTHCHECK_ACCESS_KEY}
+      - APP__APP_LOGS__LOGS_LEVEL=error
+      - REDIS__HOSTNAME=redis
+      - REDIS__PORT=6379
+      - ELASTICSEARCH__URL=http://elasticsearch:9200
+      - ELASTICSEARCH__NUMBER_OF_REPLICAS=0
+      - MINIO__ENDPOINT=rustfs
+      - MINIO__PORT=9000
+      - MINIO__USE_SSL=false
+      - MINIO__ACCESS_KEY=${S3_ACCESS_KEY}
+      - MINIO__SECRET_KEY=${S3_SECRET_KEY}
+      - RABBITMQ__HOSTNAME=rabbitmq
+      - RABBITMQ__PORT=5672
+      - RABBITMQ__PORT_MANAGEMENT=15672
+      - RABBITMQ__MANAGEMENT_SSL=false
+      - RABBITMQ__USERNAME=${RABBITMQ_DEFAULT_USER}
+      - RABBITMQ__PASSWORD=${RABBITMQ_DEFAULT_PASS}
+      - SMTP__HOSTNAME=${SMTP_HOST:-localhost}
+      - SMTP__PORT=${SMTP_PORT:-25}
+      - PROVIDERS__LOCAL__STRATEGY=LocalStrategy
+    ports:
+      - "${OPENCTI_BIND:-127.0.0.1}:${OPENCTI_PORT:-8080}:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+      rustfs:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health?health_access_key=${OPENCTI_HEALTHCHECK_ACCESS_KEY}"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  worker:
+    image: docker.io/opencti/worker:${OPENCTI_VERSION:-7.261215.0}
+    restart: always
+    environment:
+      - OPENCTI_URL=http://opencti:8080
+      - OPENCTI_TOKEN=${OPENCTI_ADMIN_TOKEN}
+    deploy:
+      replicas: 2
+    depends_on:
+      opencti:
+        condition: service_healthy
+
+  # ---------- vulnerability connectors ----------
+  # Each runs under its own service account, which OpenCTI creates on first start
+  # from the admin token (CONNECTOR_AUTO_CREATE_SERVICE_ACCOUNT).
+
+  # CISA Known Exploited Vulnerabilities: sets x_opencti_cisa_kev and creates
+  # Software --has--> Vulnerability for the affected products, once a day.
+  connector-cisa-kev:
+    <<: *connector
+    image: docker.io/opencti/connector-cisa-known-exploited-vulnerabilities:${OPENCTI_VERSION:-7.261215.0}
+    environment:
+      - OPENCTI_URL=http://opencti:8080
+      - OPENCTI_TOKEN=${OPENCTI_ADMIN_TOKEN}
+      - CONNECTOR_AUTO_CREATE_SERVICE_ACCOUNT=true
+      - CONNECTOR_AUTO_CREATE_SERVICE_ACCOUNT_CONFIDENCE_LEVEL=100
+      - CONNECTOR_ID=${CONNECTOR_CISA_KEV_ID}
+      - CONNECTOR_NAME=CISA KEV
+      - CONNECTOR_SCOPE=cisa
+      - CONNECTOR_LOG_LEVEL=error
+      - CONNECTOR_DURATION_PERIOD=P1D
+      - CISA_CREATE_INFRASTRUCTURES=false
+      - CISA_KEV_FLAG_ONLY=false
+      - CISA_TLP=TLP:CLEAR
+
+  # FIRST EPSS: adds the EPSS score and percentile to each new Vulnerability.
+  connector-first-epss:
+    <<: *connector
+    image: docker.io/opencti/connector-first-epss:${OPENCTI_VERSION:-7.261215.0}
+    environment:
+      - OPENCTI_URL=http://opencti:8080
+      - OPENCTI_TOKEN=${OPENCTI_ADMIN_TOKEN}
+      - CONNECTOR_AUTO_CREATE_SERVICE_ACCOUNT=true
+      - CONNECTOR_AUTO_CREATE_SERVICE_ACCOUNT_CONFIDENCE_LEVEL=100
+      - CONNECTOR_ID=${CONNECTOR_FIRST_EPSS_ID}
+      - CONNECTOR_NAME=FIRST EPSS
+      - CONNECTOR_SCOPE=vulnerability
+      - CONNECTOR_AUTO=true
+      - CONNECTOR_MAX_TLP=TLP:AMBER
+      - CONNECTOR_LOG_LEVEL=error
+
+  # NVD CVE: CVSS, and the CISA SSVC decision points (exploitation, automatable,
+  # technical impact) where NVD has them. Needs a free NVD API key. Profile "nvd".
+  connector-cve:
+    <<: *connector
+    profiles: ["nvd"]
+    image: docker.io/opencti/connector-cve:${OPENCTI_VERSION:-7.261215.0}
+    environment:
+      - OPENCTI_URL=http://opencti:8080
+      - OPENCTI_TOKEN=${OPENCTI_ADMIN_TOKEN}
+      - CONNECTOR_AUTO_CREATE_SERVICE_ACCOUNT=true
+      - CONNECTOR_AUTO_CREATE_SERVICE_ACCOUNT_CONFIDENCE_LEVEL=100
+      - CONNECTOR_ID=${CONNECTOR_CVE_ID}
+      - CONNECTOR_NAME=Common Vulnerabilities and Exposures
+      - CONNECTOR_SCOPE=cve
+      - CONNECTOR_LOG_LEVEL=error
+      - CVE_API_KEY=${NVD_API_KEY:-}
+      - CVE_INTERVAL=6
+      - CVE_MAINTAIN_DATA=true
+      - CVE_PULL_HISTORY=false
+
+  # ---------- SSVC-DR threat watch (profile "watch") ----------
+
+  # Reads OpenCTI with a read-only token (TW_OPENCTI_TOKEN), searches vendor patch
+  # sources, and writes the feed the lab reads. Never writes to OpenCTI.
+  threat-watch:
+    profiles: ["watch"]
+    build:
+      context: ..
+      args:
+        PYCTI_VERSION: ${OPENCTI_VERSION:-7.261215.0}
+    image: ssvc-dr-threat-watch:local
+    restart: always
+    environment:
+      - OPENCTI_TOKEN=${TW_OPENCTI_TOKEN:-}
+      - NVD_API_KEY=${NVD_API_KEY:-}
+      - TW_WEBHOOK_URL=${TW_WEBHOOK_URL:-}
+    volumes:
+      - ./watch.yaml:/config/watch.yaml:ro,z
+      - twdata:/data
+      - twfeed:/feed
+    depends_on:
+      opencti:
+        condition: service_healthy
+
+  # The SSVC-DR lab with the Threat watch tab, and the feed on the same address
+  # (/feed/threat-watch.json), so the tab loads it without any cross-site setup.
+  lab:
+    profiles: ["watch"]
+    image: docker.io/library/nginx:stable-alpine
+    restart: always
+    volumes:
+      - ../docs:/usr/share/nginx/html:ro,z
+      - twfeed:/srv/feed:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro,z
+    ports:
+      - "${LAB_BIND:-127.0.0.1}:${LAB_PORT:-8088}:80"
+
+volumes:
+  redisdata:
+  esdata:
+  s3data:
+  amqpdata:
+  twdata:
+  twfeed:

@@ -1,0 +1,4 @@
+# Pin pycti to the same version as your OpenCTI platform (for example pycti==6.9.7 for OpenCTI 6.9.7).
+pycti
+requests>=2.31
+PyYAML>=6.0

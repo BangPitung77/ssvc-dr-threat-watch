@@ -1,0 +1,95 @@
+<!-- THREAT WATCH -->
+<style>
+.twban{background:var(--warnT);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:14px;margin:0 0 16px}
+.twban[hidden]{display:none}
+.twstat{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:14px}
+.twstat b{font-weight:600}
+.twsrc{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.twctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;margin-top:14px;align-items:center}
+@media(max-width:700px){.twctl{grid-template-columns:minmax(0,1fr)}}
+.twkpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+@media(max-width:820px){.twkpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.twkpi div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.twkpi b{display:block;font-family:'Space Grotesk',Inter,sans-serif;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}
+.twkpi span{font-size:13px;color:var(--mut)}
+.twkpi .zd b{color:var(--bad)}.twkpi .ne b{color:var(--warn)}
+.twf{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.twf button{font-size:14px;padding:0 12px}
+.twf button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#twTable tr.sel td{background:var(--insT)}
+#twTable td .cve{font-weight:600}
+#twTable td .t{display:block;font-size:12px;color:var(--mut)}
+#twTable td button{min-height:36px;font-size:13px;padding:0 10px}
+.twdet{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:20px}
+.twdet td:last-child{overflow-wrap:anywhere}
+#twOpen:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:980px){.twdet{grid-template-columns:minmax(0,1fr)}}
+.twdet h3{font-size:15px;margin:0 0 8px}
+.twdet table{font-size:13px}
+.twtl{list-style:none;margin:0;padding:0;font-size:13px}
+.twtl li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.twtl li:last-child{border-bottom:0}
+.twtl time{color:var(--mut);font-variant-numeric:tabular-nums}
+.twck{margin:8px 0 0;padding-left:20px;font-size:14px}
+.twck li{margin:4px 0}
+.twhit{font-size:13px;padding:8px 0;border-bottom:1px solid var(--line)}
+.twhit:last-child{border-bottom:0}
+</style>
+<section class="view" id="v-watch" aria-label="Threat watch">
+<div class="sec">
+<h2>Threat watch</h2>
+<p class="lead">New and exploited vulnerabilities from OpenCTI, matched to the applications you watch, with the patch status the worker found and a prefilled SSVC-DR case. The worker runs beside OpenCTI and holds the API token; this page only reads its feed.</p>
+<p class="twban" id="twDemo">Demo feed. The CVE facts were checked on 22 Dec 2026; the hosts, example-portal and DEMO-2026-0001 are fictional. Load your own feed to replace it.</p>
+
+<div class="pane">
+<div class="twstat"><span><b>OpenCTI</b> <span id="twHost">–</span> · label <code id="twLabel">–</code></span><span><b>Feed</b> <span id="twGen">–</span></span></div>
+<div class="twsrc" id="twSrc"></div>
+<div class="twctl">
+<button type="button" id="twFileBtn">Load feed file</button>
+<input type="text" id="twUrl" placeholder="Internal feed URL, e.g. https://watch.example.internal/threat-watch.json" aria-label="Feed URL">
+<button type="button" id="twUrlBtn">Fetch</button>
+</div>
+<input type="file" id="twFile" accept="application/json,.json" hidden>
+<div class="msg" id="twMsg"></div>
+</div>
+
+<div class="twkpi" aria-label="Summary">
+<div class="zd"><b id="twKz">0</b><span>Zero-day: exploited, no fix found yet</span></div>
+<div class="ne"><b id="twKn">0</b><span>Fix found, needs staging evidence</span></div>
+<div><b id="twKw">0</b><span>Watching for a patch</span></div>
+<div><b id="twKa">0</b><span>Applications watched in OpenCTI</span></div>
+</div>
+
+<div class="twf" id="twFilt" role="group" aria-label="Filter the queue">
+<button type="button" data-f="all" aria-pressed="true">All</button>
+<button type="button" data-f="zero-day" aria-pressed="false">Zero-day</button>
+<button type="button" data-f="needs-evidence" aria-pressed="false">Needs evidence</button>
+<button type="button" data-f="watching" aria-pressed="false">Watching</button>
+</div>
+<div class="scroll"><table class="stack" id="twTable">
+<thead><tr><th>Vulnerability</th><th>Application</th><th class="num">CVSS</th><th>Exploitation</th><th>Patch</th><th>Urgency</th><th>SSVC-DR</th><th></th></tr></thead>
+<tbody id="twRows"></tbody>
+</table></div>
+
+<div class="pane" id="twDet" style="margin-top:16px" hidden>
+<h2 id="twDetH">–</h2>
+<p class="note" id="twDetSub"></p>
+<div class="twdet" style="margin-top:12px">
+<div><h3>SSVC inputs and where they came from</h3><table><thead><tr><th>Decision point</th><th>Value</th><th>Source</th></tr></thead><tbody id="twIn"></tbody></table></div>
+<div><h3>Patch search</h3><div id="twHits"></div><p class="note" id="twChk"></p></div>
+<div><h3>Timeline</h3><ul class="twtl" id="twTl"></ul></div>
+</div>
+<h3 style="margin-top:16px;font-size:15px">After deployment</h3>
+<ul class="twck" id="twPost"></ul>
+<div class="btns" style="margin-top:14px"><button type="button" class="pri" id="twOpen">Open in Lab with these inputs</button></div>
+<p class="note">The Lab opens with missing critical evidence set, so the update is held until the staging results for S, F and D are entered. The update and system fields of the audit record are filled in too.</p>
+</div>
+
+<div class="pane" style="margin-top:16px">
+<h2>Patch watch list</h2>
+<p class="note">Software observables in OpenCTI that carry the watch label. The worker searches MSRC, OSV (including Ubuntu) and NVD for each open vulnerability: every hour while it is exploited without a fix, otherwise every six hours.</p>
+<div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Application</th><th>Version</th><th>Host</th><th>Platform</th><th class="num">Open</th><th>Last check</th><th>Next check</th></tr></thead><tbody id="twApps"></tbody></table></div>
+</div>
+<p class="note">A zero-day here means exploited (CISA KEV, a zero-day label in OpenCTI, or an active CISA SSVC record) with no fix found for this asset by any patch source. Keep the feed on an internal server: it lists systems that are not yet patched.</p>
+</div>
+</section>

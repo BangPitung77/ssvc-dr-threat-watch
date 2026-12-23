@@ -1,0 +1,51 @@
+# SSVC-DR threat watch: example configuration. Copy to watch.yaml and edit.
+# Secrets never go in this file: the worker reads them from environment variables.
+
+opencti:
+  url: https://opencti.example.internal      # your OpenCTI base URL
+  token_env: OPENCTI_TOKEN                    # API token of a dedicated read-only user
+  verify_tls: true
+  watch_label: "ssvc-dr:watch"                # Software observables with this label are watched
+
+watch:
+  poll_minutes: 15              # how often to read OpenCTI
+  patch_recheck_hours: 6        # patch search for open, unexploited vulnerabilities
+  zero_day_recheck_hours: 1     # patch search while a vulnerability is exploited without a fix
+  zero_day_labels: [zero-day, 0day, exploited-in-the-wild]
+  poc_labels: [exploit-public, poc-public]
+
+sources:            # patch and exploitation sources the worker may query
+  kev: true         # CISA KEV catalogue (JSON feed)
+  osv: true         # OSV.dev, including Ubuntu (UBUNTU-CVE-...) records
+  msrc: true        # Microsoft CVRF API
+  nvd: true         # NVD references tagged Patch or Vendor Advisory (set NVD_API_KEY for higher rate limits)
+
+# Used when neither an OpenCTI label (exposure:open, impact:high) nor an asset entry says otherwise.
+defaults:
+  exposure: controlled          # small | controlled | open
+  human_impact: medium          # low | medium | high | very high
+
+# Optional per-asset context, matched by OpenCTI id or by name (and version).
+assets:
+  - name: ".NET Framework"
+    host: web01
+    platform: "Windows Server 2025"
+    msrc_products: [".NET Framework", "Windows Server 2025"]   # all words must appear in the MSRC product name
+    exposure: open
+    human_impact: high
+    post_deploy:
+      - "Rotate ASP.NET machine keys if the server was reachable before it was patched."
+  - name: php8.3
+    host: web02
+    platform: "Ubuntu:24.04:LTS"   # OSV ecosystem name
+    package: php8.3                # Ubuntu source package
+  - name: brotli
+    host: web02
+    platform: "Ubuntu:24.04:LTS"
+    package: brotli
+    kind: library                  # adds the "find bundled copies" step
+
+output:
+  feed_path: /srv/threat-watch/threat-watch.json   # serve this from an internal web server only
+  db_path: /var/lib/threat-watch/state.sqlite
+  webhook_url_env: TW_WEBHOOK_URL                  # optional: Slack or Teams incoming webhook

@@ -1,0 +1,31 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: pip install pytest PyYAML requests
+      - name: Unit tests (fixtures only, no network)
+        run: python -m pytest -q tests
+      - name: Demo feed builds
+        run: python -m threat_watch --demo --out /tmp/demo-feed.json
+      - name: Compose files are valid
+        working-directory: deploy
+        run: |
+          cp .env.example .env
+          docker compose config -q
+          COMPOSE_PROFILES=nvd,watch docker compose config -q
+      - name: Worker image builds
+        run: docker build -t ssvc-dr-threat-watch:ci .

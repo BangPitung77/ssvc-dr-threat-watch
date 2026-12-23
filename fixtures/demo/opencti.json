@@ -1,0 +1,144 @@
+{
+ "_note": "Demo instance. Real CVE facts as researched on 22 Dec 2026; assets and DEMO-2026-0001 are fictional.",
+ "software": [
+  {
+   "id": "sw-netfx",
+   "name": ".NET Framework",
+   "vendor": "Microsoft",
+   "version": "4.8.1",
+   "cpe": "",
+   "purl": "",
+   "labels": [
+    "ssvc-dr:watch",
+    "exposure:open",
+    "impact:high"
+   ]
+  },
+  {
+   "id": "sw-win2025",
+   "name": "Windows Server 2025",
+   "vendor": "Microsoft",
+   "version": "26100",
+   "cpe": "",
+   "purl": "",
+   "labels": [
+    "ssvc-dr:watch",
+    "exposure:open",
+    "impact:high"
+   ]
+  },
+  {
+   "id": "sw-php83",
+   "name": "php8.3",
+   "vendor": "Ubuntu",
+   "version": "8.3.6-0ubuntu0.24.04.9",
+   "cpe": "",
+   "purl": "",
+   "labels": [
+    "ssvc-dr:watch",
+    "exposure:open",
+    "impact:high"
+   ]
+  },
+  {
+   "id": "sw-brotli",
+   "name": "brotli",
+   "vendor": "Ubuntu",
+   "version": "1.1.0-2",
+   "cpe": "",
+   "purl": "",
+   "labels": [
+    "ssvc-dr:watch",
+    "exposure:open",
+    "impact:high"
+   ]
+  },
+  {
+   "id": "sw-portal",
+   "name": "example-portal",
+   "vendor": "Example Corp (fictional)",
+   "version": "3.2",
+   "cpe": "",
+   "purl": "pkg:generic/example-portal@3.2",
+   "labels": [
+    "ssvc-dr:watch",
+    "exposure:open",
+    "impact:high",
+    "synthetic"
+   ],
+   "_appears_at": "2026-12-21T00:00:00Z"
+  }
+ ],
+ "vulnerabilities": {
+  "vuln-142748": {
+   "id": "vuln-142748",
+   "name": "CVE-2026-142748",
+   "description": "NemesIIS. Code injection in ASP.NET runtime compilation on .NET Framework, reachable through IIS without authentication",
+   "x_opencti_cvss_base_score": 9.8,
+   "x_opencti_cvss_vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "x_opencti_cisa_kev": true,
+   "labels": []
+  },
+  "vuln-47291": {
+   "id": "vuln-47291",
+   "name": "CVE-2026-47291",
+   "description": "Integer overflow in HTTP.sys leading to remote code execution",
+   "x_opencti_cvss_base_score": 9.8,
+   "x_opencti_cvss_vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "x_opencti_ssvc_exploitation": "none",
+   "x_opencti_ssvc_automatable": "yes",
+   "labels": [
+    "exploit-public"
+   ]
+  },
+  "vuln-17543": {
+   "id": "vuln-17543",
+   "name": "CVE-2026-17543",
+   "description": "SQL injection in PHP ext-pgsql identifier escaping",
+   "x_opencti_cvss_base_score": 9.8,
+   "x_opencti_cvss_vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "x_opencti_epss_score": 0.00343,
+   "x_opencti_ssvc_exploitation": "none",
+   "x_opencti_ssvc_automatable": "yes",
+   "labels": []
+  },
+  "vuln-111497": {
+   "id": "vuln-111497",
+   "name": "CVE-2026-111497",
+   "description": "HTTP2Shell. Out-of-bounds write in the Brotli decoder",
+   "x_opencti_cvss_base_score": 9.8,
+   "x_opencti_cvss_vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "x_opencti_cisa_kev": true,
+   "labels": []
+  },
+  "vuln-demo-0001": {
+   "id": "vuln-demo-0001",
+   "name": "DEMO-2026-0001",
+   "description": "Synthetic example. Pre-authentication remote code execution in example-portal 3.2, reported exploited, with no vendor fix yet",
+   "x_opencti_cvss_base_score": 9.8,
+   "x_opencti_cvss_vector_string": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "labels": [
+    "zero-day",
+    "synthetic"
+   ],
+   "_appears_at": "2026-12-21T00:00:00Z"
+  }
+ },
+ "has": {
+  "sw-netfx": [
+   "vuln-142748"
+  ],
+  "sw-win2025": [
+   "vuln-47291"
+  ],
+  "sw-php83": [
+   "vuln-17543"
+  ],
+  "sw-brotli": [
+   "vuln-111497"
+  ],
+  "sw-portal": [
+   "vuln-demo-0001"
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+# Secrets and local settings: never commit
+.env
+deploy/.env
+deploy/watch.yaml
+watch.yaml
+
+# Runtime output: the real feed lists unpatched systems
+threat-watch.json
+*.sqlite
+*.sqlite-journal
+demo-feed.json.sqlite
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
